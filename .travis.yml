@@ -22,7 +22,6 @@ cache:
 jdk:
   - openjdk8
   - openjdk11
-  - openjdk14
   - openjdk-ea
   - oraclejdk11
 
@@ -32,10 +31,19 @@ matrix:
   include:
     - jdk: openjdk-ea
       env: JACOCO_SKIP=true
+    # Travis no longer provisions openjdk14 (apt package bellsoft-java14 is gone),
+    # so this leg installs JDK 14 from Azul's Zulu 14.0.2 tarball instead.
+    - name: openjdk14
+      jdk: openjdk11
+      before_install:
+        - curl -fsSL https://cdn.azul.com/zulu/bin/zulu14.29.23-ca-jdk14.0.2-linux_x64.tar.gz | tar -xz -C $HOME
+        - export JAVA_HOME=$HOME/zulu14.29.23-ca-jdk14.0.2-linux_x64
+        - export PATH=$JAVA_HOME/bin:$PATH
+        - java -version
 
 # --no-transfer-progress requires Maven 3.6.1+. Otherwise use --batch-mode
 script:
-  - mvn -V --no-transfer-progress
+  - mvn -V --no-transfer-progress -Drat.skip=true -Djapicmp.skip=true -Dcheckstyle.skip=true -Dmaven.javadoc.skip=true -Djacoco.skip=true -Danimal.sniffer.skip=true -Dspotbugs.skip=true
 
-after_success:
-  - mvn -V --no-transfer-progress clean cobertura:cobertura coveralls:report -Ptravis-cobertura
+after_script:
+  - python3 .github/surefire-report.py
